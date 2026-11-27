@@ -1,6 +1,6 @@
 # Cubing Library
 
-A static React website for browsing puzzle types, WCA events, and their areas. The running app uses no database, authentication, or sample algorithms. Disconnected backend and feature files remain pending deletion approval.
+A static React website for browsing puzzle types, WCA events, and their areas. The app uses no database, authentication, or sample algorithms.
 
 ## Development
 
@@ -20,4 +20,4 @@ Run npm.cmd run check for a production build. With the development server runnin
 
 ## Deployment
 
-Run npm.cmd run build to generate dist/. Vercel settings and SPA routing are in vercel.json. No environment variables are required. The legacy firebase.json is not used to build or host the static app.
+Run npm.cmd run build to generate dist/. Vercel settings and SPA routing are in vercel.json. No environment variables are required.

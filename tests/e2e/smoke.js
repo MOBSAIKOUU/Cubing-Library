@@ -12,6 +12,7 @@ try {
   assert.equal(await page.getByRole('link', { name: 'Submit an algorithm', exact: true }).count(), 0);
   await page.getByRole('link', { name: 'Browse algorithms' }).click();
   await page.getByRole('link', { name: 'WCA', exact: true }).click();
+  await page.getByRole('heading', { name: 'EVENTS', exact: true }).waitFor();
   assert.equal(await page.locator('.browse-list a').count(), 17);
   await page.getByRole('link', { name: '3x3', exact: true }).click();
   await page.getByRole('link', { name: 'PLL', exact: true }).click();

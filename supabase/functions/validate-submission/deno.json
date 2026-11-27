@@ -1,7 +1,0 @@
-{
-  "imports": {
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
-    "cubing/alg": "npm:cubing@0.63.3/alg",
-    "cubing/puzzles": "npm:cubing@0.63.3/puzzles"
-  }
-}

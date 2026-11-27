@@ -1,8 +1,0 @@
-{
-  "name": "@cubing-library/algorithm-core",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "exports": "./index.js",
-  "dependencies": {"cubing": "0.63.3"}
-}

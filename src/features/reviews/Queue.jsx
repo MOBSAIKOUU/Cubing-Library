@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { supabase, unwrap } from "../../lib/supabase.js";
+import { call } from "../../lib/firebase.js";
 
 export default function Queue({ profileId, reviewer, library, onPublished }) {
   const [rows, setRows] = useState([]);
@@ -12,34 +12,8 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
   async function refresh() {
     if (!profileId) return;
     try {
-      let query = supabase
-        .from("submissions")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      query = reviewer
-        ? query.eq("status", "pending")
-        : query.eq("submitter_id", profileId);
-      const data = unwrap(await query);
-      setRows(data);
-      if (data.length) {
-        const ids = data.map((r) => r.id);
-        const [validations, provenance] = await Promise.all([
-          supabase
-            .from("validation_runs")
-            .select("*")
-            .in("submission_id", ids)
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("submission_sources")
-            .select(
-              "submission_id,attribution_text,sources(title,url,license_identifier)",
-            )
-            .in("submission_id", ids),
-        ]);
-        setRuns(unwrap(validations));
-        setSources(unwrap(provenance));
-      }
+      const { rows, runs, sources } = await call("loadQueue");
+      setRows(rows); setRuns(runs); setSources(sources);
     } catch (e) {
       setMessage(e.message);
     }
@@ -63,7 +37,7 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
   }
   if (!profileId)
     return (
-      <section className="panel">
+      <section className="stack">
         <h1>Contributions</h1>
         <p>
           <Link to="/auth">Sign in</Link> to see your submissions.
@@ -74,29 +48,24 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
     <section className="stack">
       <div className="section-top">
         <div>
-          <span className="eyebrow">COMMUNITY WORKSPACE</span>
           <h1>{reviewer ? "Review queue" : "My submissions"}</h1>
         </div>
         <button onClick={refresh} disabled={busy}>
           Refresh
         </button>
       </div>
-      <p>
-        Proposals are immutable after submission. A reviewer cannot approve or
-        reject their own contribution.
-      </p>
       <p role="status">{message}</p>
-      {!rows.length && <p className="panel empty">No submissions to show.</p>}
+      {!rows.length && <p className="empty">No submissions.</p>}
       {rows.map((s) => {
         const run = runs.find((r) => r.submission_id === s.id);
         const own = s.submitter_id === profileId;
         return (
-          <article className="panel stack" key={s.id}>
+          <article className="entry stack" key={s.id}>
             <div className="section-top">
               <h2>
                 {library.cases.find((c) => c.id === s.case_id)?.name || "Case"}
               </h2>
-              <span className="badge">{s.status}</span>
+              <span className="muted">{s.status}</span>
             </div>
             <p className="notation sequence">
               {s.pre_auf && `Pre: ${s.pre_auf} · `}
@@ -118,10 +87,10 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
                 <div key={i}>
                   <strong>{p.sources?.title}</strong>
                   <p>{p.attribution_text}</p>
-                  <p>License / permission: {p.sources?.license_identifier}</p>
+                  <p>License: {p.sources?.license_identifier}</p>
                   {p.sources?.url && /^https?:\/\//.test(p.sources.url) && (
                     <a href={p.sources.url} target="_blank" rel="noreferrer">
-                      Inspect source
+                      View source
                     </a>
                   )}
                 </div>
@@ -135,11 +104,7 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
                   }
                   onClick={() =>
                     act(async () =>
-                      unwrap(
-                        await supabase.functions.invoke("validate-submission", {
-                          body: { submission_id: s.id },
-                        }),
-                      ),
+                      call("validateSubmission", { submission_id: s.id }),
                     )
                   }
                 >
@@ -150,11 +115,7 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
                     disabled={busy}
                     onClick={() =>
                       act(async () =>
-                        unwrap(
-                          await supabase.rpc("withdraw_submission", {
-                            p_id: s.id,
-                          }),
-                        ),
+                        call("withdrawSubmission", { id: s.id }),
                       )
                     }
                   >
@@ -190,19 +151,13 @@ export default function Queue({ profileId, reviewer, library, onPublished }) {
                       }
                       onClick={() =>
                         act(async () =>
-                          unwrap(
-                            await supabase.rpc("review_submission", {
-                              p_id: s.id,
-                              p_decision: decision,
-                              p_reason: reasons[s.id],
-                            }),
-                          ),
+                          call("reviewSubmission", { id: s.id, decision, reason: reasons[s.id] }),
                         )
                       }
                     >
                       {decision === "approved"
                         ? "Approve & publish"
-                        : "Reject proposal"}
+                        : "Reject"}
                     </button>
                   ))}
                 </div>

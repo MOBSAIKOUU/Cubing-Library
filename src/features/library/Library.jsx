@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import PuzzlePlayer from "../../components/PuzzlePlayer.jsx";
-import { supabase, unwrap } from "../../lib/supabase.js";
+import { revisionSources } from "../../lib/firebase.js";
 
-export function Library({ library }) {
+export function Library({ library, caseBasePath = "/cases" }) {
   const [query, setQuery] = useState("");
   const [onlyPublished, setOnlyPublished] = useState(false);
   const published = library.algorithms.filter((a) => a.status === "published");
@@ -14,79 +14,16 @@ export function Library({ library }) {
   );
   return (
     <>
-      <div className="breadcrumb">
-        Library <span>/</span> 3×3×3 <span>/</span> CFOP
+      <div className="section-top">
+        <h1>PLL algorithms</h1>
       </div>
-      <section className="hero">
-        <div>
-          <span className="eyebrow">THE LAST LAYER. A SHARED FOUNDATION.</span>
-          <h1>
-            PLL algorithms<span className="title-mark">.</span>
-          </h1>
-          <p>
-            Find your next algorithm. Understand the case.
-            <br />
-            Build a collection the community can trust.
-          </p>
-          <div className="tags">
-            <span>3×3×3</span>
-            <span>CFOP</span>
-            <span>21 cases</span>
-          </div>
-        </div>
-        <div className="hero-cube" aria-hidden="true">
-          {Array.from({ length: 9 }, (_, i) => (
-            <i key={i} className={`tile tile-${i}`} />
-          ))}
-        </div>
-      </section>
-      <div className="stats">
-        <div>
-          <strong>{library.cases.length}</strong>
-          <span>PLL cases</span>
-        </div>
-        <div>
-          <strong>{published.length}</strong>
-          <span>Published algorithms</span>
-        </div>
-        <div>
-          <strong>
-            {new Set(library.definitions.map((d) => d.case_id)).size}
-          </strong>
-          <span>Cases ready for validation</span>
-        </div>
-        <div>
-          <span className="shield">✓</span>
-          <span>
-            Independent review
-            <br />
-            before publication
-          </span>
-        </div>
-      </div>
-      {library.demo && (
-        <p className="notice">
-          <strong>Local development mode.</strong> Explore the case catalog and
-          T-perm validator. No algorithms are presented as community verified.
-          Connect Supabase to enable contributions.
-        </p>
-      )}
-      <section className="catalog">
-        <div className="section-top">
-          <div>
-            <h2>The PLL collection</h2>
-            <p className="muted">Permutation of the last layer</p>
-          </div>
-          <Link className="button primary" to="/submit">
-            Contribute an algorithm
-          </Link>
-        </div>
+      <section aria-label="PLL cases">
         <div className="toolbar">
           <label className="search">
             <span className="sr-only">Search PLL cases</span>
             <input
               type="search"
-              placeholder="Search cases…"
+              placeholder="Search cases"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -104,46 +41,25 @@ export function Library({ library }) {
         <div className="case-grid">
           {cases.map((c) => {
             const count = published.filter((a) => a.case_id === c.id).length;
-            const ready = library.definitions.some((d) => d.case_id === c.id);
             return (
-              <Link className="case-card" key={c.id} to={`/cases/${c.slug}`}>
-                <div className="case-icon" aria-hidden="true">
-                  {c.name.split("-")[0]}
-                </div>
+              <Link className="case-card" key={c.id} to={`${caseBasePath}/${c.slug}`}>
                 <div className="case-card-body">
                   <h3>{c.name}</h3>
                   <p>
                     {count
                       ? `${count} published algorithm${count === 1 ? "" : "s"}`
-                      : "Awaiting contributions"}
+                      : "No published algorithms"}
                   </p>
                 </div>
-                <span className={`badge ${count ? "green" : ""}`}>
-                  {count
-                    ? "Reviewed"
-                    : ready
-                      ? "Definition ready"
-                      : "Awaiting curation"}
-                </span>
               </Link>
             );
           })}
         </div>
         {!cases.length && (
           <p className="empty">
-            No cases match. Try another search or turn off the published filter.
+            No cases match.
           </p>
         )}
-      </section>
-      <section className="contribute-banner">
-        <div>
-          <h2>Good algorithms deserve good provenance.</h2>
-          <p>
-            Every published entry records its contributor, source, validation,
-            and review.
-          </p>
-        </div>
-        <Link to="/about">How verification works</Link>
       </section>
     </>
   );
@@ -155,12 +71,7 @@ function Attribution({ revisionId }) {
     setState({ ...state, open: !state.open });
     if (state.open || state.rows.length) return;
     try {
-      const rows = unwrap(
-        await supabase
-          .from("revision_sources")
-          .select("attribution_text,sources(title,url,license_identifier)")
-          .eq("revision_id", revisionId),
-      );
+      const rows = await revisionSources(revisionId);
       setState({ open: true, rows, error: "" });
     } catch (e) {
       setState({ open: true, rows: [], error: e.message });
@@ -187,7 +98,7 @@ function Attribution({ revisionId }) {
               {row.attribution_text}
               <br />
               <small>
-                License / permission: {row.sources?.license_identifier}
+                License: {row.sources?.license_identifier}
               </small>
             </p>
           ))}
@@ -197,21 +108,20 @@ function Attribution({ revisionId }) {
   );
 }
 
-export function CaseDetail({ library }) {
+export function CaseDetail({ library, caseBasePath = "/cases" }) {
   const { slug } = useParams();
   const [copied, setCopied] = useState("");
   const selected = library.cases.find((c) => c.slug === slug);
   if (!selected)
     return (
-      <section className="panel">
+      <section className="entry">
         <h1>Case not found</h1>
-        <Link to="/">Back to collection</Link>
+        <Link to={caseBasePath}>Back to PLL</Link>
       </section>
     );
   const algorithms = library.algorithms.filter(
-    (a) => a.case_id === selected.id,
+    (a) => a.case_id === selected.id && a.status === "published",
   );
-  const fixture = library.demo && selected.id === "T" ? library.fixture : null;
   const first = algorithms.find((a) => a.status === "published");
   const firstRevision =
     first &&
@@ -233,23 +143,14 @@ export function CaseDetail({ library }) {
   }
   return (
     <>
-      <div className="breadcrumb">
-        <Link to="/">PLL collection</Link>
-        <span>/</span>
-        {selected.name}
-      </div>
       <div className="section-top">
         <div>
-          <span className="eyebrow">3×3×3 / CFOP / PLL</span>
           <h1>{selected.name}</h1>
         </div>
-        <Link className="button primary" to="/submit">
-          Submit an algorithm
-        </Link>
       </div>
       <div className="detail-grid">
-        <section className="panel preview-panel">
-          <h2>Explore the case</h2>
+        <section className="preview-panel">
+          <h2>Preview</h2>
           {definition ? (
             <>
               <PuzzlePlayer
@@ -263,35 +164,15 @@ export function CaseDetail({ library }) {
                       ]
                         .filter(Boolean)
                         .join(" ")
-                    : fixture?.notation || ""
+                    : ""
                 }
               />
-              <p className="muted">
-                U on top · F facing you · definition v{definition.version}
-              </p>
             </>
           ) : (
             <p className="empty">
-              Canonical visualization is awaiting curation. No setup has been
-              guessed.
+              Preview unavailable: no case definition.
             </p>
           )}
-        </section>
-        <section className="panel">
-          <h2>Case notes</h2>
-          <p>
-            PLL permutes the final layer while preserving the solved first two
-            layers and last-layer orientation.
-          </p>
-          <p>
-            Each sequence must solve an independently defined case. Pre-AUF and
-            post-AUF are recorded explicitly.
-          </p>
-          <p className="notice">
-            {definition
-              ? "This case has a versioned definition for automated checks."
-              : "A trusted curator must add a canonical definition before submissions can be validated."}
-          </p>
         </section>
       </div>
       <section className="stack">
@@ -301,16 +182,6 @@ export function CaseDetail({ library }) {
             ({algorithms.filter((a) => a.status === "published").length})
           </span>
         </h2>
-        {fixture && (
-          <article className="panel">
-            <span className="badge">Development fixture · not reviewed</span>
-            <p className="notation sequence">{fixture.notation}</p>
-            <p>{fixture.notes}</p>
-            <button onClick={() => copy(fixture.notation)}>
-              Copy sequence
-            </button>
-          </article>
-        )}
         {algorithms.map((a) => {
           const revisions = library.revisions.filter(
             (r) => r.algorithm_id === a.id,
@@ -323,12 +194,12 @@ export function CaseDetail({ library }) {
             (p) => p.id === current.contributor_id,
           );
           return (
-            <article className="panel" key={a.id}>
+            <article className="entry" key={a.id}>
               <span
-                className={`badge ${a.status === "published" ? "green" : ""}`}
+                className="muted"
               >
                 {a.status === "published"
-                  ? "Automatically validated · independently reviewed"
+                  ? "Published"
                   : "Withdrawn"}
               </span>
               <p className="notation sequence">
@@ -362,9 +233,6 @@ export function CaseDetail({ library }) {
                 >
                   Copy sequence
                 </button>
-                {a.status === "published" && (
-                  <Link to={`/submit?edit=${a.id}`}>Propose a revision</Link>
-                )}
               </div>
               <Attribution revisionId={current.id} />
               <details>
@@ -383,10 +251,9 @@ export function CaseDetail({ library }) {
             </article>
           );
         })}
-        {!algorithms.length && !fixture && (
-          <p className="panel empty">
-            No published algorithms yet. Contributions will appear after
-            validation and independent review.
+        {!algorithms.length && (
+          <p className="empty">
+            No published algorithms.
           </p>
         )}
         <p role="status">{copied}</p>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { validateAlgorithm } from "@cubing-library/algorithm-core";
-import { supabase, unwrap } from "../../lib/supabase.js";
+import { app, call } from "../../lib/firebase.js";
 
 const empty = {
   notation: "",
@@ -82,32 +82,26 @@ export default function Submit({ library, user, profileId }) {
       setResult(local);
       if (local.status !== "passed")
         throw new Error("Resolve the validation result before submitting.");
-      const id = unwrap(
-        await supabase.rpc("create_submission", {
-          p_definition_id: definition.id,
-          p_notation: form.notation,
-          p_pre_auf: form.pre_auf,
-          p_post_auf: form.post_auf,
-          p_notes: form.notes,
-          p_source: {
+      const id = await call("createSubmission", {
+          definition_id: definition.id,
+          notation: form.notation,
+          pre_auf: form.pre_auf,
+          post_auf: form.post_auf,
+          notes: form.notes,
+          source: {
             title: form.title,
             url: form.url,
             license: form.license,
             attribution: form.attribution,
           },
-          p_target_algorithm_id: target?.id || null,
-          p_base_revision_id: base?.id || null,
-        }),
-      );
+          target_algorithm_id: target?.id || null,
+          base_revision_id: base?.id || null,
+        });
       // The frozen proposal exists even if the validation service is unavailable.
       try {
-        unwrap(
-          await supabase.functions.invoke("validate-submission", {
-            body: { submission_id: id },
-          }),
-        );
+        await call("validateSubmission", { submission_id: id });
         setMessage(
-          "Submitted and server-validated. An independent reviewer can now review it.",
+          "Submitted. Awaiting independent review.",
         );
       } catch (error) {
         setMessage(
@@ -132,15 +126,9 @@ export default function Submit({ library, user, profileId }) {
     setResult(null);
   };
   return (
-    <section className="panel form-panel">
-      <span className="eyebrow">
-        A BETTER LIBRARY, ONE CONTRIBUTION AT A TIME
-      </span>
+    <section className="form-panel">
       <h1>{target ? "Propose a revision" : "Submit an algorithm"}</h1>
-      <p>
-        Drafts save in this browser. Submissions are frozen and require server
-        validation and independent review.
-      </p>
+      <p className="muted">Draft saved in this browser. Submitted proposals cannot be edited.</p>
       {editId && !base ? (
         <p role="alert">This published algorithm could not be found.</p>
       ) : (
@@ -176,8 +164,7 @@ export default function Submit({ library, user, profileId }) {
             />
           </label>
           <p className="muted">
-            Version 1 supports explicit U, R, F, D, L, B moves with prime or 2
-            suffixes. U is up; F faces you.
+            Use U, R, F, D, L, B with prime or 2. U on top; F facing you.
           </p>
           <div className="two-columns">
             {["pre_auf", "post_auf"].map((name) => (
@@ -222,10 +209,6 @@ export default function Submit({ library, user, profileId }) {
             />
           </label>
           <h2>Source & attribution</h2>
-          <p>
-            Describe where the sequence came from and the basis for reusing the
-            source material. Unknown licensing requires review.
-          </p>
           <label>
             Source title
             <input
@@ -248,7 +231,7 @@ export default function Submit({ library, user, profileId }) {
             />
           </label>
           <label>
-            License or permission information
+            License or permission
             <input
               name="license"
               value={form.license}
@@ -271,15 +254,14 @@ export default function Submit({ library, user, profileId }) {
           </label>
           {(!user || !profileId) && (
             <p>
-              <Link to="/auth">Sign in</Link> and create a profile to submit.
-              You can test notation here without an account.
+              <Link to="/auth">Sign in</Link> to submit.
             </p>
           )}
           <button
             className="primary"
-            disabled={busy || !supabase || !profileId || !definition}
+            disabled={busy || !app || !profileId || !definition}
           >
-            {busy ? "Working…" : "Submit for independent review"}
+            {busy ? "Working…" : "Submit for review"}
           </button>
         </form>
       )}

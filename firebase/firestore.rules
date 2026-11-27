@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{name}/{id} {
+      allow read: if name in ['cases', 'case_definitions', 'profiles', 'algorithms', 'algorithm_revisions', 'revision_sources'];
+      allow write: if false;
+    }
+  }
+}

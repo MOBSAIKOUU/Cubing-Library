@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "source": "firebase/functions",
+      "codebase": "cubing-library",
+      "predeploy": [
+        "node firebase/sync-core.js"
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "firebase/firestore.rules",
+    "indexes": "firebase/firestore.indexes.json"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    }
+  }
+}

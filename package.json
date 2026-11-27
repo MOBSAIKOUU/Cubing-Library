@@ -1,0 +1,36 @@
+{
+  "name": "cubing-library",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/algorithm-core"
+  ],
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:browser": "node tests/e2e/smoke.js",
+    "test": "node --test packages/algorithm-core/test/*.test.js supabase/tests/*.test.js",
+    "check": "npm run test && npm run build"
+  },
+  "dependencies": {
+    "@cubing-library/algorithm-core": "*",
+    "@supabase/supabase-js": "^2.0.0",
+    "cubing": "0.63.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router": "^7.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.17",
+    "@tailwindcss/vite": "^4.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "playwright-core": "^1.65.1",
+    "tailwindcss": "^4.0.0",
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Cubing Library
 
 A React + Vite + Tailwind application with React Router, Supabase Auth/PostgreSQL/RLS, and cubing.js. JavaScript throughout. Hosting configuration targets Vercel.
@@ -66,3 +67,7 @@ Import the repository into Vercel as a Vite project. Build: `npm run build`; out
 Before public launch: curate every PLL definition; independently review licensed initial content; test deployed Auth/Edge flows; add password recovery and an account deletion/anonymization workflow; verify source policy, production email, abuse controls, backups and monitoring. The current input subset intentionally excludes rotations, slices, wide moves, grouping and commutators.
 
 See [architecture](docs/architecture.md), [validation policy](docs/validation-policy.md), and [attribution policy](docs/attribution-policy.md).
+=======
+# Cubing-Library
+A contribution oriented puzzle algorithm library.
+>>>>>>> 0012ab495f92ebd6f29ba7ba4a24057169924788

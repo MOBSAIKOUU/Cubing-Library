@@ -13,10 +13,18 @@ Run npm.cmd run check for a production build. With the development server runnin
 ## Active files
 
 - src/app/App.jsx: home page, header, and routes.
-- src/features/navigation/EventBrowser.jsx: puzzle types, event cards, area cards, and breadcrumbs.
-- src/styles/index.css: styling and responsive layout.
+- src/features/navigation/EventBrowser.jsx: resolves WCA route parameters and selects the appropriate view.
+- src/features/navigation/events.js: ordered event catalog and area URL slugs.
+- src/features/navigation/PuzzleTypes.jsx and NonWcaHome.jsx: puzzle-type and Non-WCA pages.
+- src/features/navigation/EventList.jsx, EventAreas.jsx, and AlgorithmArea.jsx: event cards, area cards, and algorithm-area content.
+- src/features/navigation/EventBreadcrumbs.jsx: WCA breadcrumb navigation.
+- src/styles/index.css: base typography, keyboard accessibility, application layout, catalog styles, and mobile layout.
 - src/main.jsx: React entry point.
-- tests/e2e/smoke.js: navigation and layout checks.
+- tests/e2e/smoke.js: all event and area routes, breadcrumbs, invalid URLs, keyboard access, mobile layout, and site title.
+
+## Style maintenance
+
+The stylesheet contains rules used by the current public catalog. Before removing a rule, check JSX references, generated class names, and rendered routes. Check hover and keyboard states separately: a selector that does not match an idle page can still be essential. Keep Tailwind's base import and theme configuration, which supply shared defaults.
 
 ## Deployment
 

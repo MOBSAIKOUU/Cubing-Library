@@ -22,8 +22,52 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   }
+  // Protect catalog order and every generated event/area URL during extraction.
+  await page.goto(base + '/wca');
+  const eventLinks = await page.locator('.browse-list a').evaluateAll(links =>
+    links.map(link => ({ path: link.getAttribute('href'), name: link.textContent })),
+  );
+  assert.deepEqual(eventLinks.map(link => link.path), [
+    '/wca/222', '/wca/333', '/wca/444', '/wca/555', '/wca/666', '/wca/777',
+    '/wca/333oh', '/wca/333fm', '/wca/333bf', '/wca/444bf', '/wca/555bf',
+    '/wca/333mbf', '/wca/minx', '/wca/pyram', '/wca/skewb', '/wca/sq1', '/wca/clock',
+  ]);
+  for (const event of eventLinks) {
+    await page.goto(base + event.path);
+    await page.getByRole('heading', { name: event.name, exact: true }).waitFor();
+    const areaLinks = await page.locator('.browse-list a').evaluateAll(links =>
+      links.map(link => ({ path: link.getAttribute('href'), name: link.textContent })),
+    );
+    assert.ok(areaLinks.length > 0, `${event.name} should have areas`);
+    for (const area of areaLinks) {
+      await page.goto(base + area.path);
+      await page.getByRole('heading', { name: area.name, exact: true }).waitFor();
+      await page.getByText('No validated algorithms available.', { exact: true }).waitFor();
+      const breadcrumbs = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+      assert.equal(await breadcrumbs.locator('[aria-current="page"]').textContent(), area.name);
+      await breadcrumbs.getByRole('link', { name: event.name, exact: true }).click();
+      await page.getByRole('heading', { name: event.name, exact: true }).waitFor();
+    }
+  }
+  await page.goto(base + '/non-wca');
+  await page.getByRole('heading', { name: 'Non-WCA', exact: true }).waitFor();
+  await page.getByText('No puzzles available.', { exact: true }).waitFor();
+  for (const path of ['/wca/unknown', '/wca/333/unknown', '/wca/unknown/pll']) {
+    await page.goto(base + path);
+    await page.getByRole('heading', { name: 'Page not found', exact: true }).waitFor();
+    assert.equal(await page.locator('.browse-list a').count(), 0);
+  }
+  await page.goto(base);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').textContent(), 'Skip to content');
+  assert.ok(await page.locator(':focus').evaluate(element => element.getBoundingClientRect().top >= 0));
+  assert.equal(await page.locator(':focus').evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(base + '/#main');
+  assert.equal(await page.locator('#main').count(), 1);
   await page.goto(base + '/auth');
   await page.getByRole('heading', { name: 'Page not found' }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Public catalog smoke passed: navigation, no auth actions, no fixtures, mobile layout.');
+  assert.equal(await page.title(), 'Cubing Library | Speedcubing Algorithms');
+  console.log('Public catalog smoke passed: all events and areas, breadcrumbs, invalid routes, keyboard access, mobile layout, and site title.');
 } finally { await browser.close(); }
